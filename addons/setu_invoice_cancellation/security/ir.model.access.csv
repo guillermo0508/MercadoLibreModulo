@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_setu_invoice_cancel,setu_invoice_cancel.setu_invoice_cancel,model_setu_invoice_cancel,base.group_user,1,1,1,1
+access_out_refund_cancellation,out_refund_cancellation.out_refund_cancellation,model_out_refund_cancellation,base.group_user,1,1,1,1

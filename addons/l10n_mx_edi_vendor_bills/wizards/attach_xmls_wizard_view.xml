@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="attach_xmls_wizard_form_view" model="ir.ui.view">
+        <field name="name">attach.xmls.wizard.form</field>
+        <field name="model">attach.xmls.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="dragndrop" invisible="1"/>
+                <group>
+                    <group>
+                        <field name="journal_id"/>
+                        <field name="partner_id"
+                            attrs="{'invisible': [('dragndrop', '=', False)]}"/>
+                    </group>
+                    <group>
+                        <field name="account_id"/>
+                        <field name="account_analytic_id" groups="analytic.group_analytic_accounting"/>
+                    </group>
+                </group>
+                <div id="drop-area" class="drop-area"
+                    style="height: 200px; line-height: 200px; text-align: center; border: 2px dashed #ccc; border-radius: 20px;">
+                    <p>Drop XMLs here</p>
+                </div>
+                <footer>
+                    <button string="Import" name="check_xml" type="object" class="btn-primary"
+                        attrs="{'invisible': [('dragndrop', '=', False)]}"/>
+                    <button string="Cancel" class="btn-default" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_attach_xmls_wizard" model="ir.actions.act_window">
+        <field name="name">Attach XMLs to Invoice</field>
+        <field name="res_model">attach.xmls.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="attach_xmls_wizard_form_view"/>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_attach_xml"
+        name="Attach XMLs"
+        parent="account.menu_finance_payables"
+        action="action_attach_xmls_wizard"
+        sequence="100"/>
+
+</odoo>

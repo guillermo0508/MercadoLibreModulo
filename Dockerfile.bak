@@ -1,0 +1,66 @@
+
+FROM python:3.10
+
+ENV LANG C.UTF-8
+ENV LC_ALL C.UTF-8
+
+# 🧰 Instalar herramientas base, nodejs, SASS y LESS
+#RUN apt-get update && apt-get install -y \
+    #git curl wget build-essential cmake \
+    #libpq-dev libxml2-dev libxslt-dev libldap2-dev libsasl2-dev \
+    #libjpeg-dev libjpeg62-turbo-dev liblcms2-dev \
+    #libblas-dev libatlas-base-dev libwebp-dev \
+    #libharfbuzz-dev libfribidi-dev libxcb1-dev \
+    #libegl1-mesa libgl1-mesa-glx libglib2.0-0 \
+    #libffi-dev libssl-dev zlib1g-dev xz-utils \
+    #libboost-all-dev libopenblas-dev liblapack-dev \
+    #python3-dev \
+    #node-less npm sassc xfonts-75dpi fonts-dejavu-core \
+    #&& curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
+    #&& apt-get install -y nodejs \
+    #&& npm install -g less less-plugin-clean-css \
+    #&& cmake --version
+
+# 🧾 Instalar dependencias necesarias para ReportLab con renderPM
+RUN apt-get update && apt-get install -y \
+    python3-dev build-essential \
+    libfreetype6-dev libx11-dev libxrender-dev \
+    libcairo2-dev pkg-config libtiff-dev libxft-dev libxt-dev \
+    libpng-dev libsm-dev libglu1-mesa-dev libpango1.0-dev libgdk-pixbuf-xlib-2.0-dev
+
+# 🖨 Instalar wkhtmltopdf 0.12.5 (focal) + libssl1.1 + libjpeg-turbo8
+RUN wget http://security.debian.org/debian-security/pool/updates/main/o/openssl/libssl1.1_1.1.1w-0+deb11u2_amd64.deb \
+ && dpkg -i libssl1.1_1.1.1w-0+deb11u2_amd64.deb \
+ && wget http://mirrors.kernel.org/ubuntu/pool/main/libj/libjpeg-turbo/libjpeg-turbo8_2.1.2-0ubuntu1_amd64.deb \
+ && dpkg -i libjpeg-turbo8_2.1.2-0ubuntu1_amd64.deb \
+ && wget -O /tmp/wkhtmltox.deb https://github.com/wkhtmltopdf/wkhtmltopdf/releases/download/0.12.5/wkhtmltox_0.12.5-1.focal_amd64.deb \
+ && apt install -y /tmp/wkhtmltox.deb \
+ && ln -sf /usr/local/bin/wkhtmltopdf /usr/bin/wkhtmltopdf \
+ && ln -sf /usr/local/bin/wkhtmltoimage /usr/bin/wkhtmltoimage \
+ && rm -f /tmp/*.deb libssl1.1_*.deb libjpeg-turbo8_*.deb
+
+# 🧱 Instalar reportlab desde fuente (v3.6.12 con soporte _renderPM)
+RUN pip uninstall -y reportlab \
+ && pip install --no-cache-dir --no-binary :all: --force-reinstall reportlab==3.6.12
+
+# 🧹 Limpiar caché de APT
+RUN apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# 👤 Crear usuario odoo
+RUN useradd -m -d /home/odoo -U -r -s /bin/bash odoo
+
+# 🏗 Establecer directorio de trabajo
+WORKDIR /mnt/odoo
+
+# 📦 Instalar dependencias de Python
+COPY requirements.txt .
+RUN pip install --upgrade pip && \
+#    pip install --no-cache-dir numpy dlib face_recognition opencv-python && \
+    pip install --no-cache-dir -r requirements.txt
+
+# 🚀 Entrypoint
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+USER odoo

@@ -1,0 +1,48 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:17
+    platform: linux/amd64
+    environment:
+      POSTGRES_DB: odoo
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+    volumes:
+      - odoo-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  odoo:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8069:8069"
+      - "5678:5678"   # <-- nuevo: puerto de debugpy
+    volumes:
+      - ./odoo:/mnt/odoo
+      - ./addons:/mnt/odoo/addons
+      - ./config/odoo.conf:/etc/odoo/odoo.conf
+      - ./entrypoint.sh:/entrypoint.sh
+    entrypoint: ["/entrypoint.sh"]
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=odoo
+      - DB_PASSWORD=odoo
+      - DB_NAME=odoo
+      - DEBUG_MODE=true        # true solo cuando depures
+      - DEBUG_PORT=5678
+      - INIT_IF_EMPTY=true      # o false si no quieres auto-init
+    #command: --log-level=debug_sql -d odoo
+    
+volumes:
+  odoo-db-data:
